@@ -1,0 +1,128 @@
+@page "/proposals/{Id}"
+
+<h1>Proposal review</h1>
+
+@if (Proposal is null)
+{
+    <div class="alert alert-warning">Proposal not found.</div>
+}
+else
+{
+    <div class="mb-3">
+        <label class="form-label">Category</label>
+        <select class="form-select" @bind="Proposal.Category">
+            @foreach (var category in AppState.Categories)
+            {
+                <option value="@category">@category</option>
+            }
+        </select>
+    </div>
+
+    <h5>Steps</h5>
+    <InputRadioGroup @bind-Value="Proposal.NextStepId">
+        <div class="list-group mb-3">
+            @foreach (var step in Proposal.Steps)
+            {
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between">
+                        <strong>@step.Title</strong>
+                        <span class="text-muted">@step.Deadline</span>
+                    </div>
+                    <div class="text-muted">@step.Note</div>
+                    <div class="form-check mt-2">
+                        <InputRadio class="form-check-input" Value="@step.Id" />
+                        <label class="form-check-label">Next step</label>
+                    </div>
+                </div>
+            }
+        </div>
+    </InputRadioGroup>
+
+    <h5>Extras</h5>
+    <div class="mb-3">
+        <label class="form-label">Email template</label>
+        <InputTextArea class="form-control" @bind-Value="Proposal.EmailTemplate" rows="3" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Checklist</label>
+        <InputTextArea class="form-control" @bind-Value="Proposal.ChecklistText" rows="2" />
+    </div>
+
+    @if (Proposal.SplitSuggestion.Count > 0)
+    {
+        <div class="alert alert-warning">
+            <strong>Split suggestion:</strong>
+            <ul>
+                @foreach (var item in Proposal.SplitSuggestion)
+                {
+                    <li>@item</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="button" @onclick="Confirm">Confirm</button>
+        <button class="btn btn-outline-secondary" type="button" @onclick="Reject">Reject</button>
+        <button class="btn btn-outline-warning" type="button" @onclick="Split">Split</button>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Inject]
+    private AppState AppState { get; set; } = default!;
+
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+
+    private Proposal? Proposal;
+
+    protected override void OnParametersSet()
+    {
+        if (Guid.TryParse(Id, out var inboxId))
+        {
+            Proposal = AppState.GetOrCreateProposal(inboxId);
+        }
+        else
+        {
+            Proposal = null;
+        }
+    }
+
+    private void Confirm()
+    {
+        if (Proposal is null)
+        {
+            return;
+        }
+
+        AppState.ConfirmProposal(Proposal.Id);
+        NavigationManager.NavigateTo("/plan");
+    }
+
+    private void Reject()
+    {
+        if (Proposal is null)
+        {
+            return;
+        }
+
+        AppState.RejectProposal(Proposal.Id);
+        NavigationManager.NavigateTo("/inbox");
+    }
+
+    private void Split()
+    {
+        if (Proposal is null)
+        {
+            return;
+        }
+
+        AppState.SplitProposal(Proposal.Id, Proposal.SplitSuggestion);
+        NavigationManager.NavigateTo("/inbox");
+    }
+}

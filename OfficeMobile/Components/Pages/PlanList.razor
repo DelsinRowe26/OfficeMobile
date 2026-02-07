@@ -1,0 +1,37 @@
+@page "/plan"
+
+<h1>Plan</h1>
+
+@if (AppState.PlanItems.Count == 0)
+{
+    <p>No plan items yet.</p>
+}
+else
+{
+    <ul class="list-group">
+        @foreach (var item in AppState.PlanItems)
+        {
+            <li class="list-group-item">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="fw-bold">@item.Title</div>
+                        <small class="text-muted">@item.Note</small>
+                    </div>
+                    <div class="text-muted">@item.Deadline</div>
+                </div>
+                <div class="mt-2">
+                    <select class="form-select form-select-sm" @bind="item.Status">
+                        <option value="todo">todo</option>
+                        <option value="doing">doing</option>
+                        <option value="done">done</option>
+                    </select>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    [Inject]
+    private AppState AppState { get; set; } = default!;
+}

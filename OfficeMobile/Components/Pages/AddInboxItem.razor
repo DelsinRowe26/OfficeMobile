@@ -1,0 +1,71 @@
+@page "/inbox/new"
+
+<h1>Add inbox item</h1>
+
+<EditForm Model="Model" OnSubmit="HandleSubmit">
+    <div class="mb-3">
+        <label class="form-label">Text</label>
+        <InputTextArea class="form-control" @bind-Value="Model.RawText" rows="4" />
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label">Source type</label>
+        <InputRadioGroup @bind-Value="Model.SourceType">
+            <div class="form-check">
+                <InputRadio class="form-check-input" Value="InboxSourceType.Text" />
+                <label class="form-check-label">Text</label>
+            </div>
+            <div class="form-check">
+                <InputRadio class="form-check-input" Value="InboxSourceType.Voice" />
+                <label class="form-check-label">Voice</label>
+            </div>
+        </InputRadioGroup>
+    </div>
+
+    @if (Model.SourceType == InboxSourceType.Voice)
+    {
+        <div class="mb-3">
+            <label class="form-label">Transcript (editable)</label>
+            <InputTextArea class="form-control" @bind-Value="Model.TranscriptText" rows="3" />
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(ErrorMessage))
+    {
+        <div class="alert alert-danger">@ErrorMessage</div>
+    }
+
+    <button type="submit" class="btn btn-primary">Save</button>
+    <NavLink class="btn btn-link" href="/inbox">Cancel</NavLink>
+</EditForm>
+
+@code {
+    [Inject]
+    private AppState AppState { get; set; } = default!;
+
+    [Inject]
+    private NavigationManager NavigationManager { get; set; } = default!;
+
+    private AddInboxItemModel Model { get; } = new();
+    private string? ErrorMessage;
+
+    private void HandleSubmit()
+    {
+        if (string.IsNullOrWhiteSpace(Model.RawText))
+        {
+            ErrorMessage = "Text is required.";
+            return;
+        }
+
+        AppState.AddInboxItem(Model.RawText.Trim(), Model.SourceType, Model.TranscriptText);
+        NavigationManager.NavigateTo("/inbox");
+    }
+
+    private sealed class AddInboxItemModel
+    {
+        public string RawText { get; set; } = string.Empty;
+        public InboxSourceType SourceType { get; set; } = InboxSourceType.Text;
+        public string? TranscriptText { get; set; }
+    }
+
+}

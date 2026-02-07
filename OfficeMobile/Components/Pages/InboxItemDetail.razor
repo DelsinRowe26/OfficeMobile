@@ -1,0 +1,51 @@
+@page "/inbox/{Id}"
+
+<h1>Inbox item</h1>
+
+@if (Item is null)
+{
+    <div class="alert alert-warning">Inbox item not found.</div>
+}
+else
+{
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Raw text</h5>
+            <p class="card-text">@Item.RawText</p>
+            <p class="text-muted">Source: @Item.SourceType • Status: @Item.Status</p>
+
+            <div class="d-flex gap-2">
+                @if (Item.Status == AppState.StatusNew)
+                {
+                    <NavLink class="btn btn-primary" href="@($"/proposals/{Item.Id}")">Generate proposals</NavLink>
+                }
+                else
+                {
+                    <NavLink class="btn btn-outline-secondary" href="@($"/proposals/{Item.Id}")">Open proposals</NavLink>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public string Id { get; set; } = string.Empty;
+
+    [Inject]
+    private AppState AppState { get; set; } = default!;
+
+    private InboxItem? Item;
+
+    protected override void OnParametersSet()
+    {
+        if (Guid.TryParse(Id, out var inboxId))
+        {
+            Item = AppState.GetInboxItem(inboxId);
+        }
+        else
+        {
+            Item = null;
+        }
+    }
+}
